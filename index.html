@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Times Tables</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#4f46e5">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Times Tables">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --indigo:       #4f46e5;
+      --indigo-dark:  #4338ca;
+      --indigo-light: #a5b4fc;
+      --green:        #16a34a;
+      --green-bg:     #f0fdf4;
+      --green-bd:     #86efac;
+      --red:          #dc2626;
+      --red-bg:       #fef2f2;
+      --red-bd:       #fca5a5;
+      --text:         #1e1b4b;
+      --muted:        #64748b;
+      --bg:           #f5f3ff;
+      --card:         #ffffff;
+      --bd:           #e2e8f0;
+      --radius:       14px;
+      --shadow:       0 2px 16px rgba(79, 70, 229, .07);
+    }
+
+    html { -webkit-text-size-adjust: 100%; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: 1.25rem 1rem;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .app {
+      width: min(100%, 400px);
+      display: flex;
+      flex-direction: column;
+      gap: .75rem;
+    }
+
+    /* ── Header ───────────────────────────────────────────────────── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 .125rem;
+    }
+
+    .app-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: -.02em;
+      color: var(--indigo);
+    }
+
+    button {
+      font-family: inherit;
+      font-weight: 600;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background .15s, transform .1s;
+    }
+    button:active { transform: scale(.96); }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      font-size: .8rem;
+      padding: .35rem .75rem;
+      border: 1.5px solid var(--bd);
+    }
+    .btn-ghost:hover { background: var(--bd); color: var(--text); }
+
+    .btn-primary {
+      background: var(--indigo);
+      color: #fff;
+      font-size: 1rem;
+      padding: .75rem 1.25rem;
+      white-space: nowrap;
+    }
+    .btn-primary:hover { background: var(--indigo-dark); }
+    .btn-primary:focus-visible { outline: 2px solid var(--indigo); outline-offset: 3px; }
+
+    /* ── Progress card ────────────────────────────────────────────── */
+    .progress-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      border: 1px solid var(--bd);
+      box-shadow: var(--shadow);
+      padding: .875rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: .4rem;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: .8rem;
+      color: var(--muted);
+    }
+    .progress-meta strong { color: var(--text); font-size: .875rem; }
+
+    .progress-track {
+      height: 6px;
+      background: var(--bd);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--indigo);
+      border-radius: 99px;
+      width: 0%;
+      transition: width .6s cubic-bezier(.25, .8, .25, 1);
+    }
+
+    .tables-info { font-size: .72rem; color: var(--muted); }
+
+    /* ── Unlock toast ─────────────────────────────────────────────── */
+    .toast {
+      background: #fefce8;
+      border: 1px solid #fde047;
+      color: #713f12;
+      border-radius: var(--radius);
+      padding: .75rem 1rem;
+      font-size: .875rem;
+      font-weight: 500;
+      text-align: center;
+    }
+
+    .hidden { display: none !important; }
+
+    /* ── Quiz card ────────────────────────────────────────────────── */
+    .quiz-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      border: 1px solid var(--bd);
+      box-shadow: var(--shadow);
+      padding: 2.25rem 1.5rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.75rem;
+    }
+
+    .question {
+      font-size: clamp(2.4rem, 13vw, 3.5rem);
+      font-weight: 800;
+      letter-spacing: -.03em;
+      text-align: center;
+      line-height: 1;
+      user-select: none;
+    }
+    .question .op    { color: var(--indigo-light); font-weight: 700; }
+    .question .blank { color: var(--indigo); }
+
+    .answer-row { display: flex; gap: .5rem; }
+
+    .answer-input {
+      flex: 1;
+      min-width: 0;
+      font-family: inherit;
+      font-size: 1.6rem;
+      font-weight: 700;
+      text-align: center;
+      padding: .6rem .4rem;
+      border: 2px solid var(--bd);
+      border-radius: 10px;
+      outline: none;
+      background: var(--bg);
+      color: var(--text);
+      transition: border-color .15s;
+      /* hide number spinners */
+      -moz-appearance: textfield;
+    }
+    .answer-input::-webkit-outer-spin-button,
+    .answer-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+    .answer-input:focus   { border-color: var(--indigo); }
+    .answer-input:disabled { opacity: .55; }
+
+    /* ── Feedback ─────────────────────────────────────────────────── */
+    .feedback {
+      border-radius: var(--radius);
+      border: 1px solid transparent;
+      padding: 1rem 1.25rem;
+      font-size: 1rem;
+      font-weight: 600;
+      text-align: center;
+    }
+    .feedback.ok  { background: var(--green-bg); border-color: var(--green-bd); color: var(--green); }
+    .feedback.err { background: var(--red-bg);   border-color: var(--red-bd);   color: var(--red); }
+  </style>
+</head>
+<body>
+<main class="app">
+
+  <header>
+    <span class="app-title">Times Tables</span>
+    <button class="btn-ghost" id="resetBtn">Reset</button>
+  </header>
+
+  <div class="progress-card">
+    <div class="progress-meta">
+      <span>Mastered facts</span>
+      <strong id="progressCount">0 / 0</strong>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+    <div class="tables-info" id="tablesInfo"></div>
+  </div>
+
+  <div id="unlockToast" class="toast hidden"></div>
+
+  <div class="quiz-card">
+    <div class="question" id="question" aria-live="polite"></div>
+    <form id="quizForm" class="answer-row" novalidate>
+      <input
+        type="number"
+        id="answerInput"
+        class="answer-input"
+        inputmode="numeric"
+        placeholder="?"
+        autocomplete="off"
+        aria-label="Your answer"
+      >
+      <button type="submit" class="btn-primary" id="actionBtn">Check</button>
+    </form>
+  </div>
+
+  <div id="feedback" class="feedback hidden" role="status" aria-live="polite"></div>
+
+</main>
+<script>
+// ── Constants ─────────────────────────────────────────────────────────────────
+const STORAGE_KEY = 'times-tables-v1';
+
+// Multiplication table groupings by difficulty
+const GROUP1 = new Set([1, 2, 3, 5, 10]);
+const GROUP2 = new Set([4, 9]);
+// GROUP3 = {6, 7, 8, 11, 12} — everything else
+
+const PRAISE = [
+  'Correct!', 'Nice one!', 'Well done!', 'Great job!',
+  'Nailed it!', 'Excellent!', 'Right!', 'Brilliant!', 'Perfect!'
+];
+
+// ── Fact helpers ──────────────────────────────────────────────────────────────
+function tableGroup(n) {
+  return GROUP1.has(n) ? 1 : GROUP2.has(n) ? 2 : 3;
+}
+
+// The "level" of a fact is the max group of its two factors.
+// e.g. 4×3 → max(2,1) = 2;  6×9 → max(3,2) = 3
+function factLevel(a, b) {
+  return Math.max(tableGroup(a), tableGroup(b));
+}
+
+// Build the full 12×12 ordered-pair list (144 facts)
+const ALL_FACTS = [];
+for (let a = 1; a <= 12; a++)
+  for (let b = 1; b <= 12; b++)
+    ALL_FACTS.push([a, b]);
+
+// L1_FACTS: facts where at least one factor is a group-1 table (95 pairs)
+const L1_FACTS = ALL_FACTS.filter(([a, b]) => GROUP1.has(a) || GROUP1.has(b));
+// L2_FACTS: facts newly introduced at level 2 — at least one factor in GROUP2,
+// but neither in GROUP1, so they weren't already counted in L1 (24 pairs)
+const L2_FACTS = ALL_FACTS.filter(([a, b]) =>
+  (GROUP2.has(a) || GROUP2.has(b)) && !GROUP1.has(a) && !GROUP1.has(b));
+
+// ── State ─────────────────────────────────────────────────────────────────────
+let scores  = {};        // { "3x7": 0–5, … }
+let current = null;      // [a, b] currently on screen
+let maxLevel = 1;        // highest group currently unlocked
+let phase   = 'check';   // 'check' | 'next'
+
+// ── Persistence ───────────────────────────────────────────────────────────────
+function loadScores() {
+  try { scores = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); }
+  catch { scores = {}; }
+}
+function saveScores() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(scores));
+}
+function key(a, b)       { return `${a}x${b}`; }
+function getScore(a, b)  { return scores[key(a, b)] ?? 0; }
+function setScore(a, b, s) {
+  scores[key(a, b)] = Math.max(0, Math.min(5, s));
+  saveScores();
+}
+
+// ── Level management ──────────────────────────────────────────────────────────
+function avgScore(facts) {
+  if (!facts.length) return 0;
+  return facts.reduce((sum, [a, b]) => sum + getScore(a, b), 0) / facts.length;
+}
+
+// Returns the highest group that should be active given current scores.
+// Group 2 unlocks when group-1 facts average ≥ 3.
+// Group 3 unlocks when group-2 facts average ≥ 3.
+function computeMaxLevel() {
+  if (avgScore(L1_FACTS) < 3) return 1;
+  if (avgScore(L2_FACTS) < 3) return 2;
+  return 3;
+}
+
+// Active facts: one factor must be from an unlocked table; the other can be
+// anything 1–12. At level 3 every table is unlocked so all 144 pairs qualify.
+function getActiveFacts() {
+  if (maxLevel === 3) return ALL_FACTS;
+  const activeTables = new Set([...GROUP1]);
+  if (maxLevel >= 2) GROUP2.forEach(n => activeTables.add(n));
+  return ALL_FACTS.filter(([a, b]) => activeTables.has(a) || activeTables.has(b));
+}
+
+// ── Question selection ────────────────────────────────────────────────────────
+// Weight by (6 − score)²:
+//   score 0 → 36,  1 → 25,  2 → 16,  3 → 9,  4 → 4,  5 → 1
+// Low-confidence facts are asked far more often; mastered ones still appear.
+function pickFact() {
+  const facts   = getActiveFacts();
+  const weights = facts.map(([a, b]) => (6 - getScore(a, b)) ** 2);
+  const total   = weights.reduce((s, w) => s + w, 0);
+  let r = Math.random() * total;
+  for (let i = 0; i < facts.length; i++) {
+    r -= weights[i];
+    if (r <= 0) return facts[i];
+  }
+  return facts[facts.length - 1];
+}
+
+// ── DOM refs ──────────────────────────────────────────────────────────────────
+const $question      = document.getElementById('question');
+const $quizForm      = document.getElementById('quizForm');
+const $answerInput   = document.getElementById('answerInput');
+const $actionBtn     = document.getElementById('actionBtn');
+const $feedback      = document.getElementById('feedback');
+const $progressCount = document.getElementById('progressCount');
+const $progressFill  = document.getElementById('progressFill');
+const $tablesInfo    = document.getElementById('tablesInfo');
+const $unlockToast   = document.getElementById('unlockToast');
+
+// ── UI helpers ────────────────────────────────────────────────────────────────
+function updateProgress() {
+  const active   = getActiveFacts();
+  const mastered = active.filter(([a, b]) => getScore(a, b) >= 4).length;
+  $progressCount.textContent = `${mastered} / ${active.length}`;
+  $progressFill.style.width  = active.length
+    ? `${(mastered / active.length * 100).toFixed(1)}%` : '0%';
+
+  const parts = ['1×, 2×, 3×, 5×, 10×'];
+  if (maxLevel >= 2) parts.push('4×, 9×');
+  if (maxLevel >= 3) parts.push('6×, 7×, 8×, 11×, 12×');
+  $tablesInfo.textContent = parts.join('  ·  ');
+}
+
+let toastTimer;
+function showToast(msg) {
+  $unlockToast.textContent = msg;
+  $unlockToast.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $unlockToast.classList.add('hidden'), 5000);
+}
+
+// ── Game flow ─────────────────────────────────────────────────────────────────
+function startQuestion() {
+  // Re-evaluate level in case new facts have been mastered
+  const newLevel = computeMaxLevel();
+  if (newLevel > maxLevel) {
+    maxLevel = newLevel;
+    const label = { 2: '4× and 9×', 3: '6×, 7×, 8×, 11×, and 12×' }[newLevel];
+    showToast(`New tables unlocked: ${label}!`);
+  }
+
+  current = pickFact();
+  const [a, b] = current;
+
+  $question.innerHTML =
+    `${a} <span class="op">&times;</span> ${b} <span class="op">=</span> <span class="blank">?</span>`;
+
+  $answerInput.value    = '';
+  $answerInput.disabled = false;
+  $actionBtn.textContent = 'Check';
+  $feedback.className    = 'feedback hidden';
+  phase = 'check';
+
+  updateProgress();
+  requestAnimationFrame(() => $answerInput.focus());
+}
+
+function doCheck() {
+  const raw = $answerInput.value;
+  const val = parseInt(raw, 10);
+  if (raw === '' || isNaN(val)) { $answerInput.focus(); return; }
+
+  const [a, b] = current;
+  const correct = a * b;
+  const ok = val === correct;
+
+  // Nudge confidence score: +1 for correct, −1 for wrong
+  setScore(a, b, getScore(a, b) + (ok ? 1 : -1));
+
+  $feedback.textContent = ok
+    ? PRAISE[Math.floor(Math.random() * PRAISE.length)]
+    : `Not quite \u2014 ${a} \u00d7 ${b} = ${correct}`;
+  $feedback.className = `feedback ${ok ? 'ok' : 'err'}`;
+
+  $answerInput.disabled  = true;
+  $actionBtn.textContent = 'Next \u2192';
+  phase = 'next';
+
+  updateProgress();
+  $actionBtn.focus();
+}
+
+// Single form handler covers both phases:
+//   phase=check → evaluate the typed answer
+//   phase=next  → advance to the next question
+$quizForm.addEventListener('submit', e => {
+  e.preventDefault();
+  if (phase === 'check') doCheck();
+  else startQuestion();
+});
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  if (!confirm('Reset all progress? This cannot be undone.')) return;
+  scores = {};
+  saveScores();
+  maxLevel = 1;
+  $unlockToast.classList.add('hidden');
+  startQuestion();
+});
+
+// ── Boot ──────────────────────────────────────────────────────────────────────
+loadScores();
+maxLevel = computeMaxLevel();
+startQuestion();
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
